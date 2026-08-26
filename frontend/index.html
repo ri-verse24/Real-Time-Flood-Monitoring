@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Real-Time Flood Monitoring</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #08111f;
+            color: white;
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #9fb3c8;
+            margin-bottom: 35px;
+        }
+
+        .status {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: #111d2e;
+            border: 1px solid #243852;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .card h3 {
+            color: #9fb3c8;
+            margin-bottom: 15px;
+        }
+
+        .value {
+            font-size: 35px;
+            font-weight: bold;
+        }
+
+        .unit {
+            color: #9fb3c8;
+        }
+
+        .risk-box {
+            margin-top: 25px;
+            background: #111d2e;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            border: 1px solid #243852;
+        }
+
+        .risk {
+            font-size: 40px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .score {
+            font-size: 22px;
+            color: #9fb3c8;
+        }
+
+        .timestamp {
+            margin-top: 20px;
+            text-align: center;
+            color: #7f93aa;
+        }
+
+        .critical {
+            color: #ff4d4d;
+        }
+
+        .high {
+            color: #ff9f43;
+        }
+
+        .moderate {
+            color: #ffd43b;
+        }
+
+        .low {
+            color: #4ade80;
+        }
+
+        @media (max-width: 800px) {
+            .dashboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 500px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .chart-box {
+    margin-top: 25px;
+    background: #111d2e;
+    border: 1px solid #243852;
+    border-radius: 15px;
+    padding: 25px;
+}
+
+.chart-box h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: white;
+}
+
+#floodChart {
+    width: 100%;
+    max-height: 350px;
+}
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌊 Real-Time Flood Monitoring</h1>
+
+    <p class="subtitle">
+        Live environmental monitoring and flood-risk detection system
+    </p>
+
+    <div class="status">
+        ● SYSTEM LIVE
+    </div>
+
+    <div class="dashboard">
+
+        <div class="card">
+            <h3>🌧 Rainfall</h3>
+            <div class="value" id="rainfall">--</div>
+            <div class="unit">mm</div>
+        </div>
+
+        <div class="card">
+            <h3>🌊 Water Level</h3>
+            <div class="value" id="waterLevel">--</div>
+            <div class="unit">%</div>
+        </div>
+
+        <div class="card">
+            <h3>💧 Humidity</h3>
+            <div class="value" id="humidity">--</div>
+            <div class="unit">%</div>
+        </div>
+
+        <div class="card">
+            <h3>🌡 Temperature</h3>
+            <div class="value" id="temperature">--</div>
+            <div class="unit">°C</div>
+        </div>
+
+    </div>
+    <div class="chart-box">
+
+    <h2>📈 Live Environmental Data</h2>
+
+    <canvas id="floodChart"></canvas>
+
+</div>
+
+    <div class="risk-box">
+
+        <h2>⚠️ Flood Risk Status</h2>
+
+        <div class="risk" id="risk">
+            Loading...
+        </div>
+
+        <div class="score">
+            Risk Score: <span id="riskScore">--</span>
+        </div>
+
+    </div>
+
+    <div class="timestamp">
+        Last updated: <span id="timestamp">--</span>
+    </div>
+
+</div>
+
+<script>
+
+let timeLabels = [];
+let rainfallData = [];
+let waterLevelData = [];
+let riskScoreData = [];
+
+const ctx = document.getElementById("floodChart");
+
+const floodChart = new Chart(ctx, {
+
+    type: "line",
+
+    data: {
+        labels: timeLabels,
+
+        datasets: [
+
+            {
+                label: "Rainfall (mm)",
+                data: rainfallData,
+                borderWidth: 3,
+                tension: 0.4
+            },
+
+            {
+                label: "Water Level (%)",
+                data: waterLevelData,
+                borderWidth: 3,
+                tension: 0.4
+            },
+
+            {
+                label: "Risk Score",
+                data: riskScoreData,
+                borderWidth: 3,
+                tension: 0.4
+            }
+
+        ]
+    },
+
+    options: {
+
+        responsive: true,
+
+        animation: {
+            duration: 500
+        },
+
+        scales: {
+
+            y: {
+                beginAtZero: true,
+                max: 120
+            }
+
+        }
+
+    }
+
+});
+
+
+async function updateDashboard() {
+
+    try {
+
+        const response =
+            await fetch("http://127.0.0.1:5000/data");
+
+        const data = await response.json();
+
+
+        // Update dashboard cards
+
+        document.getElementById("rainfall").textContent =
+            data.rainfall;
+
+        document.getElementById("waterLevel").textContent =
+            data.water_level;
+
+        document.getElementById("humidity").textContent =
+            data.humidity;
+
+        document.getElementById("temperature").textContent =
+            data.temperature;
+
+        document.getElementById("riskScore").textContent =
+            data.risk_score;
+
+        document.getElementById("risk").textContent =
+            data.risk;
+
+        document.getElementById("timestamp").textContent =
+            data.timestamp;
+
+
+        // Risk colour
+
+        const riskElement =
+            document.getElementById("risk");
+
+        riskElement.className = "risk";
+
+
+        if (data.risk === "CRITICAL") {
+
+            riskElement.classList.add("critical");
+
+        }
+        else if (data.risk === "HIGH") {
+
+            riskElement.classList.add("high");
+
+        }
+        else if (data.risk === "MODERATE") {
+
+            riskElement.classList.add("moderate");
+
+        }
+        else {
+
+            riskElement.classList.add("low");
+
+        }
+
+
+        // Add data to graph
+
+        const currentTime =
+            new Date().toLocaleTimeString();
+
+
+        timeLabels.push(currentTime);
+
+        rainfallData.push(data.rainfall);
+
+        waterLevelData.push(data.water_level);
+
+        riskScoreData.push(data.risk_score);
+
+
+        // Keep only latest 15 readings
+
+        if (timeLabels.length > 15) {
+
+            timeLabels.shift();
+            rainfallData.shift();
+            waterLevelData.shift();
+            riskScoreData.shift();
+
+        }
+
+
+        // Refresh graph
+
+        floodChart.update();
+
+
+    }
+
+    catch (error) {
+
+        console.error(
+            "Unable to connect to backend:",
+            error
+        );
+
+        document.getElementById("risk").textContent =
+            "Backend Offline";
+
+        document.getElementById("risk").className =
+            "risk critical";
+
+    }
+
+}
+
+
+// First update
+updateDashboard();
+
+
+// Update every 3 seconds
+setInterval(updateDashboard, 3000);
+
+</script>
+
+</script>
+
+</body>
+</html>
